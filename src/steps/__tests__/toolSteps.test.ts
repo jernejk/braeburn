@@ -13,7 +13,7 @@ vi.mock("../runtime.js", () => ({
 
 import cleanupStep from "../cleanup.js";
 import braeburnStep from "../braeburn.js";
-import dotnetStep from "../dotnet.js";
+
 import homebrewStep from "../homebrew.js";
 import masStep from "../mas.js";
 import npmStep from "../npm.js";
@@ -55,12 +55,7 @@ const commandBackedStepSpecs: CommandBackedStepSpec[] = [
     availabilityCommand: "pip3",
     runShellCommand: "pip3 list --outdated --format=columns | tail -n +3 | awk '{print $1}' | xargs -n1 pip3 install -U",
   },
-  {
-    stepId: dotnetStep.id,
-    step: dotnetStep,
-    availabilityCommand: "dotnet",
-    runShellCommand: "dotnet tool update --global --all",
-  },
+
   {
     stepId: masStep.id,
     step: masStep,
