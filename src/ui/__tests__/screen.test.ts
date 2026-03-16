@@ -202,11 +202,24 @@ describe("buildScreen", () => {
       "  ─── Versions ─────────────────────────\n" +
       "  · Node: v22.0.0\n" +
       "\n" +
-      "  ✓ All done!\n" +
+      "  ! Done (1 step failed)\n" +
       "\n" +
       "  ✗ Step nvm failed. Please run braeburn log --nvm to see what happened.\n" +
       "\n"
     );
+  });
+
+  it("shows output lines when a step has failed", () => {
+    const state = makeState({
+      currentPhase: "failed",
+      runCompletion: "in-progress",
+      currentOutputLines: [
+        { text: "[braeburn] Step failed with no output. Error: exit code 3", source: "stderr" },
+      ],
+    });
+    const screen = buildScreen(state, DIMENSIONS);
+    const plain = stripAnsi(screen);
+    expect(plain).toContain("Step failed with no output");
   });
 
   it("renders only the header when finished without a version report", () => {

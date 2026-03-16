@@ -56,7 +56,7 @@ export function buildScreenWithAnimationFrame(
   if (state.runCompletion === "finished") {
     if (state.versionReport) {
       lines.push("");
-      lines.push(...buildVersionReportLines(state.versionReport));
+      lines.push(...buildVersionReportLines(state.versionReport, failedStepIds.length));
     }
 
     if (failedStepIds.length > 0) {
@@ -79,7 +79,7 @@ export function buildScreenWithAnimationFrame(
       );
 
       const isShowingOutput =
-        (state.currentPhase === "running" || state.currentPhase === "installing") &&
+        (state.currentPhase === "running" || state.currentPhase === "installing" || state.currentPhase === "failed") &&
         state.currentOutputLines.length > 0;
 
       if (isShowingOutput) {
