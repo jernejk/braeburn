@@ -196,8 +196,17 @@ export async function runUpdateEngine(options: RunUpdateEngineOptions): Promise<
       }
 
       const errorMessage = error instanceof Error ? error.message : String(error);
+
+      if (state.currentOutputLines.length === 0) {
+        state.currentOutputLines.push({
+          text: `[braeburn] Step failed with no output. Error: ${errorMessage}`,
+          source: "stderr",
+        });
+      }
+
+      await stepLogWriter(`[braeburn] Step "${step.name}" failed: ${errorMessage}`);
+
       state.currentPhase = "failed";
-      state.currentOutputLines = [];
       reportState(state, options.onStateChanged);
       state.completedStepRecords.push({
         phase: "failed",

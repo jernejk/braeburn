@@ -40,6 +40,29 @@ describe("buildVersionReportLines", () => {
       "  ✓ All done!",
     ]);
   });
+
+  it("shows failure count when steps failed (singular)", () => {
+    const lines = buildVersionReportLines([], 1);
+    expect(lines.map(stripAnsi)).toEqual([
+      "  ─── Versions ─────────────────────────",
+      "",
+      "  ! Done (1 step failed)",
+    ]);
+  });
+
+  it("shows failure count when steps failed (plural)", () => {
+    const lines = buildVersionReportLines([], 3);
+    expect(lines.map(stripAnsi)).toEqual([
+      "  ─── Versions ─────────────────────────",
+      "",
+      "  ! Done (3 steps failed)",
+    ]);
+  });
+
+  it("shows All done when failedStepCount is zero", () => {
+    const lines = buildVersionReportLines([], 0);
+    expect(lines.map(stripAnsi)).toContain("  ✓ All done!");
+  });
 });
 
 describe("buildFailedStepLogHintLines", () => {

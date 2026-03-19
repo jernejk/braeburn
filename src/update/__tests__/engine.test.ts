@@ -189,6 +189,87 @@ describe("runUpdateEngine", () => {
     ]);
   });
 
+  it("adds an error output line when a step fails with no output", async () => {
+    const { dependencies } = createEngineDependencies();
+    const stateSnapshots: { phase: string; outputLineCount: number }[] = [];
+
+    const failingStep = vi.fn(async () => {
+      throw new Error("Command failed with exit code 3");
+    });
+
+    await runUpdateEngine({
+      steps: [makeStep({ id: "nvm", name: "Node.js (nvm)", run: failingStep })],
+      promptMode: "auto-accept",
+      version: "1.0.0",
+      logoVisibility: "hidden",
+      askForConfirmation: async () => "yes",
+      collectVersions: async () => [],
+      onStateChanged: (state) => {
+        stateSnapshots.push({
+          phase: state.currentPhase,
+          outputLineCount: state.currentOutputLines.length,
+        });
+      },
+      dependencies,
+    });
+
+    const failedSnapshots = stateSnapshots.filter((s) => s.phase === "failed");
+    expect(failedSnapshots.length).toBeGreaterThan(0);
+    expect(failedSnapshots[0].outputLineCount).toBeGreaterThan(0);
+  });
+
+  it("writes failure information to the step log", async () => {
+    const { logLines, dependencies } = createEngineDependencies();
+
+    const failingStep = vi.fn(async () => {
+      throw new Error("Command failed with exit code 3");
+    });
+
+    await runUpdateEngine({
+      steps: [makeStep({ id: "nvm", name: "Node.js (nvm)", run: failingStep })],
+      promptMode: "auto-accept",
+      version: "1.0.0",
+      logoVisibility: "hidden",
+      askForConfirmation: async () => "yes",
+      collectVersions: async () => [],
+      onStateChanged: () => {},
+      dependencies,
+    });
+
+    const failureLogLines = logLines.filter((line) => line.includes("failed"));
+    expect(failureLogLines.length).toBeGreaterThan(0);
+  });
+
+  it("preserves existing output lines when a step fails after producing output", async () => {
+    const { dependencies } = createEngineDependencies();
+    let capturedOutputLines: CommandOutputLine[] = [];
+    let hasCapturedFailure = false;
+
+    const failingStepWithOutput = vi.fn(async (context: StepRunContext) => {
+      context.onOutputLine({ text: "Updating packages...", source: "stdout" });
+      throw new Error("Connection timed out");
+    });
+
+    await runUpdateEngine({
+      steps: [makeStep({ id: "npm", name: "npm", run: failingStepWithOutput })],
+      promptMode: "auto-accept",
+      version: "1.0.0",
+      logoVisibility: "hidden",
+      askForConfirmation: async () => "yes",
+      collectVersions: async () => [],
+      onStateChanged: (state) => {
+        if (state.currentPhase === "failed" && !hasCapturedFailure) {
+          hasCapturedFailure = true;
+          capturedOutputLines = [...state.currentOutputLines];
+        }
+      },
+      dependencies,
+    });
+
+    const outputTexts = capturedOutputLines.map((line) => line.text);
+    expect(outputTexts).toContain("Updating packages...");
+  });
+
   it("returns to interactive prompts after a user-canceled step", async () => {
     const { dependencies } = createEngineDependencies();
     const answers: ConfirmationAnswer[] = ["force", "yes"];
